@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>תרגיל GitHub Workflow עם Claude</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2128;
+      --border: #30363d;
+      --accent: #238636;
+      --accent-light: #2ea043;
+      --accent-glow: rgba(35,134,54,0.15);
+      --blue: #1f6feb;
+      --blue-light: #388bfd;
+      --blue-glow: rgba(31,111,235,0.15);
+      --purple: #6e40c9;
+      --purple-light: #a371f7;
+      --orange: #d29922;
+      --orange-light: #e3b341;
+      --red: #da3633;
+      --red-light: #f85149;
+      --text: #e6edf3;
+      --text-muted: #7d8590;
+      --text-subtle: #484f58;
+      --claude: #d97706;
+      --claude-light: #fbbf24;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'Segoe UI','Arial',sans-serif;line-height:1.7;min-height:100vh;}
+
+    /* HERO */
+    .hero{background:linear-gradient(135deg,#0d1117 0%,#161b22 50%,#1a1f2e 100%);border-bottom:1px solid var(--border);padding:56px 20px 44px;text-align:center;position:relative;overflow:hidden;}
+    .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% -5%,rgba(31,111,235,0.13),transparent);pointer-events:none;}
+    .hero-eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 16px;font-size:0.8rem;color:var(--text-muted);margin-bottom:20px;}
+    .hero-eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--accent-light);animation:blink 2s infinite;}
+    @keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+    .hero h1{font-size:clamp(1.8rem,5vw,2.9rem);font-weight:800;background:linear-gradient(130deg,#e6edf3 20%,#388bfd 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px;}
+    .hero-sub{color:var(--text-muted);font-size:1rem;max-width:520px;margin:0 auto 28px;}
+    .hero-pills{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;}
+    .pill{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:3px 12px;font-size:0.78rem;color:var(--text-muted);}
+    .pill.b{border-color:var(--blue);color:var(--blue-light);}
+    .pill.g{border-color:var(--accent);color:var(--accent-light);}
+    .pill.p{border-color:var(--purple);color:var(--purple-light);}
+    .pill.o{border-color:var(--orange);color:var(--orange-light);}
+    .pill.r{border-color:var(--red);color:var(--red-light);}
+    .pill.c{border-color:var(--claude);color:var(--claude-light);}
+
+    /* STICKY STEP NAV */
+    .step-nav{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;position:sticky;top:0;z-index:100;}
+    .step-nav-inner{max-width:920px;margin:0 auto;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;}
+    .step-nav-inner::-webkit-scrollbar{display:none;}
+    .sn-item{flex-shrink:0;width:32px;height:32px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;color:var(--text-muted);text-decoration:none;transition:all .15s;}
+    .sn-item:hover{border-color:#555;color:var(--text);}
+    .sn-item.b{border-color:rgba(56,139,253,.4);color:var(--blue-light);}
+    .sn-item.g{border-color:rgba(46,160,67,.4);color:var(--accent-light);}
+    .sn-item.p{border-color:rgba(163,113,247,.4);color:var(--purple-light);}
+    .sn-item.o{border-color:rgba(227,179,65,.4);color:var(--orange-light);}
+    .sn-item.r{border-color:rgba(248,81,73,.4);color:var(--red-light);}
+    .sn-item.c{border-color:rgba(251,191,36,.4);color:var(--claude-light);}
+    .sn-sep{color:var(--text-subtle);font-size:.8rem;flex-shrink:0;}
+
+    /* MAIN */
+    .main{max-width:920px;margin:0 auto;padding:40px 20px 80px;}
+
+    /* INTRO CARD */
+    .intro-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:40px;}
+    .intro-card h2{font-size:1rem;color:var(--blue-light);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+    .intro-card p{color:var(--text-muted);font-size:.94rem;}
+    .intro-card strong{color:var(--text);}
+    .intro-card code{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:.85em;font-family:'Consolas',monospace;color:var(--orange-light);}
+
+    /* MD EXPLAINER */
+    .md-card{background:linear-gradient(135deg,rgba(110,64,201,.07),rgba(110,64,201,.02));border:1px solid rgba(110,64,201,.3);border-radius:12px;padding:22px 26px;margin-bottom:32px;}
+    .md-card-title{font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--purple-light);margin-bottom:14px;display:flex;align-items:center;gap:6px;}
+    .md-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    @media(max-width:600px){.md-grid{grid-template-columns:1fr;}}
+
+    /* STEP CARD */
+    .step{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:32px;overflow:hidden;scroll-margin-top:70px;}
+    .step-head{padding:18px 24px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border);}
+    .step-num{min-width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:800;}
+    .sn-b{background:var(--blue-glow);color:var(--blue-light);border:1px solid rgba(56,139,253,.3);}
+    .sn-g{background:var(--accent-glow);color:var(--accent-light);border:1px solid rgba(46,160,67,.3);}
+    .sn-p{background:rgba(110,64,201,.12);color:var(--purple-light);border:1px solid rgba(110,64,201,.3);}
+    .sn-o{background:rgba(210,153,34,.12);color:var(--orange-light);border:1px solid rgba(210,153,34,.3);}
+    .sn-r{background:rgba(218,54,51,.12);color:var(--red-light);border:1px solid rgba(218,54,51,.3);}
+    .sn-c{background:rgba(217,119,6,.12);color:var(--claude-light);border:1px solid rgba(217,119,6,.3);}
+    .step-title-group h3{font-size:1.05rem;font-weight:700;}
+    .step-title-group .step-sub{font-size:.8rem;color:var(--text-muted);margin-top:2px;}
+    .step-badge{margin-right:auto;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-size:.72rem;color:var(--text-muted);font-family:'Consolas',monospace;}
+    .step-body{padding:24px;}
+
+    /* CONTEXT BOX */
+    .context-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin-bottom:20px;font-size:.9rem;color:var(--text-muted);}
+    .context-box strong{color:var(--text);}
+
+    /* MISSION BOX */
+    .mission{background:linear-gradient(135deg,rgba(31,111,235,.07),rgba(31,111,235,.02));border:1px solid rgba(56,139,253,.35);border-radius:10px;padding:18px 20px;margin-bottom:20px;}
+    .mission-label{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue-light);margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+    .mission ol{padding-right:20px;display:flex;flex-direction:column;gap:8px;}
+    .mission ol li{font-size:.93rem;color:var(--text);}
+    .mission ol li strong{color:var(--blue-light);}
+
+    /* QUESTION BLOCK */
+    .questions{display:flex;flex-direction:column;gap:14px;margin-bottom:20px;}
+    .q-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+    .q-head{padding:11px 16px;font-size:.88rem;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px;}
+    .q-num{background:var(--surface);border:1px solid var(--border);border-radius:4px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;color:var(--text-muted);flex-shrink:0;}
+    .q-answer{border-top:1px solid var(--border);padding:14px 16px;font-size:.88rem;color:var(--text-muted);line-height:1.7;}
+    .q-answer p+p{margin-top:8px;}
+    .q-answer strong{color:var(--text);}
+    .answer-tag{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--accent-glow);border:1px solid rgba(46,160,67,.3);color:var(--accent-light);border-radius:4px;padding:2px 7px;margin-bottom:8px;}
+
+    /* DO BOX */
+    .do-box{background:linear-gradient(135deg,rgba(35,134,54,.07),rgba(35,134,54,.02));border:1px solid rgba(46,160,67,.35);border-radius:10px;padding:18px 20px;margin-bottom:20px;}
+    .do-label{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-light);margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+    .do-steps{display:flex;flex-direction:column;gap:10px;}
+    .do-step{display:flex;gap:12px;align-items:flex-start;}
+    .do-step-num{min-width:26px;height:26px;background:var(--accent-glow);border:1px solid rgba(46,160,67,.3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;color:var(--accent-light);flex-shrink:0;margin-top:1px;}
+    .do-step-text{font-size:.9rem;color:var(--text);line-height:1.6;}
+    .do-step-text code{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:.82em;font-family:'Consolas',monospace;color:var(--orange-light);}
+
+    /* PROMPT BOX */
+    .prompt-box{background:linear-gradient(135deg,rgba(217,119,6,.07),rgba(217,119,6,.02));border:1px solid rgba(217,119,6,.35);border-radius:10px;padding:18px 20px;margin:14px 0;}
+    .prompt-label{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--claude-light);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+    .prompt-text{font-family:'Consolas','Courier New',monospace;font-size:.84rem;color:#f5e6c8;line-height:1.65;white-space:pre-wrap;}
+
+    /* CODE BLOCK */
+    .code-block{background:#010409;border:1px solid var(--border);border-radius:10px;margin:12px 0;overflow:hidden;}
+    .code-head{background:var(--surface2);border-bottom:1px solid var(--border);padding:7px 16px;display:flex;justify-content:space-between;font-size:.76rem;color:var(--text-muted);}
+    .code-head .lang{font-family:'Consolas',monospace;color:var(--blue-light);}
+    .code-body{padding:16px 20px;font-family:'Consolas','Courier New',monospace;font-size:.85rem;line-height:1.65;color:#e6edf3;white-space:pre;overflow-x:auto;}
+    .cm  {color:#6e7681;}
+    .ck  {color:#79c0ff;}
+    .cs  {color:#a8d89e;}
+    .cv  {color:#a5d6ff;}
+    .ch  {color:var(--purple-light);font-weight:bold;}
+    .cb  {color:var(--accent-light);}
+    .co  {color:var(--orange-light);}
+    .cr  {color:var(--red-light);}
+
+    /* CALLOUT */
+    .callout{border-radius:8px;padding:12px 16px;margin:12px 0;font-size:.9rem;border-right:3px solid;}
+    .cl-b{background:var(--blue-glow);border-color:var(--blue);color:#cae3ff;}
+    .cl-g{background:var(--accent-glow);border-color:var(--accent);color:#b7f0c2;}
+    .cl-o{background:rgba(210,153,34,.1);border-color:var(--orange);color:#f0d9a0;}
+    .cl-r{background:rgba(218,54,51,.1);border-color:var(--red);color:#f5b8b7;}
+    .cl-p{background:rgba(110,64,201,.1);border-color:var(--purple);color:#d2b9f7;}
+    .callout strong{font-weight:700;}
+
+    /* TABLE */
+    .tbl{width:100%;border-collapse:collapse;border-radius:8px;overflow:hidden;margin:12px 0;font-size:.88rem;}
+    .tbl th{background:var(--surface2);padding:9px 14px;text-align:right;font-size:.76rem;color:var(--text-muted);font-weight:600;border-bottom:1px solid var(--border);}
+    .tbl td{padding:9px 14px;border-bottom:1px solid #21262d;vertical-align:top;}
+    .tbl tr:last-child td{border-bottom:none;}
+    .tbl tr:nth-child(even) td{background:rgba(255,255,255,.02);}
+    .mono{font-family:'Consolas',monospace;color:var(--orange-light);}
+
+    /* GRID 2 */
+    .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0;}
+    @media(max-width:580px){.g2{grid-template-columns:1fr;}}
+    .mini{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:13px 15px;}
+    .mini-t{font-size:.76rem;font-weight:700;color:var(--text-muted);margin-bottom:5px;}
+    .mini-b{font-size:.87rem;color:var(--text);line-height:1.5;}
+    .mini-b code{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:.82em;font-family:'Consolas',monospace;color:var(--orange-light);}
+
+    /* DIVIDER */
+    .div{height:1px;background:var(--border);margin:20px 0;}
+
+    /* FLOW */
+    .flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;margin:18px 0;}
+    .fl{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:6px 12px;font-size:.78rem;font-weight:700;font-family:monospace;}
+    .fl.b{border-color:var(--blue);color:var(--blue-light);}
+    .fl.g{border-color:var(--accent);color:var(--accent-light);}
+    .fl.p{border-color:var(--purple);color:var(--purple-light);}
+    .fl.o{border-color:var(--orange);color:var(--orange-light);}
+    .fl.r{border-color:var(--red);color:var(--red-light);}
+    .fl.c{border-color:var(--claude);color:var(--claude-light);}
+    .fl-arr{color:var(--text-subtle);font-size:1rem;padding:0 2px;}
+
+    /* CHECKLIST */
+    .checklist{display:flex;flex-direction:column;gap:7px;margin:10px 0;}
+    .chk{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;}
+    .chk-box{min-width:18px;height:18px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;display:flex;align-items:center;justify-content:center;margin-top:3px;flex-shrink:0;}
+    .chk-box.done{background:var(--accent-glow);border-color:rgba(46,160,67,.5);}
+    .chk-box.done::after{content:'✓';font-size:.65rem;color:var(--accent-light);font-weight:bold;}
+
+    /* CONFLICT VISUAL */
+    .conflict-block{border-radius:8px;overflow:hidden;margin:12px 0;border:1px solid var(--border);}
+    .cb-mine{background:rgba(46,160,67,.08);border-bottom:1px solid var(--border);padding:10px 16px;}
+    .cb-sep{background:rgba(255,255,255,.04);border-bottom:1px solid var(--border);padding:6px 16px;font-family:monospace;font-size:.82rem;color:var(--text-subtle);text-align:center;}
+    .cb-theirs{background:rgba(31,111,235,.08);padding:10px 16px;}
+    .cb-tag{font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px;}
+    .cb-tag.m{color:var(--accent-light);}
+    .cb-tag.t{color:var(--blue-light);}
+    .cb-code{font-family:'Consolas',monospace;font-size:.9rem;color:var(--text);}
+    .cb-merged{background:linear-gradient(135deg,rgba(163,113,247,.08),rgba(163,113,247,.02));border:1px solid rgba(163,113,247,.3);border-radius:8px;padding:12px 16px;margin:12px 0;}
+    .cb-merged-tag{font-size:.68rem;font-weight:700;text-transform:uppercase;color:var(--purple-light);margin-bottom:6px;}
+    .cb-merged-code{font-family:'Consolas',monospace;font-size:.9rem;color:#e0d0f7;}
+
+    /* BONUS */
+    .bonus{background:linear-gradient(135deg,rgba(110,64,201,.08),rgba(163,113,247,.03));border:1px solid rgba(110,64,201,.3);border-radius:14px;padding:26px;margin-bottom:36px;}
+    .bonus-hdr{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+    .bonus-icon{width:40px;height:40px;background:rgba(163,113,247,.15);border:1px solid rgba(163,113,247,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+    .bonus-hdr h3{font-size:1.1rem;color:var(--purple-light);}
+    .bad{background:rgba(218,54,51,.08);border:1px solid rgba(218,54,51,.3);border-radius:7px;padding:10px 16px;font-family:'Consolas',monospace;font-size:.92rem;color:var(--red-light);margin:10px 0;display:flex;align-items:center;gap:8px;}
+    .good{background:rgba(46,160,67,.08);border:1px solid rgba(46,160,67,.3);border-radius:7px;padding:10px 16px;font-family:'Consolas',monospace;font-size:.92rem;color:var(--accent-light);margin:10px 0;display:flex;align-items:center;gap:8px;}
+
+    /* FOOTER */
+    footer{background:var(--surface);border-top:1px solid var(--border);padding:26px 20px;text-align:center;color:var(--text-muted);font-size:.82rem;}
+    footer span{color:var(--text-subtle);}
+
+    /* ul styled */
+    ul.s{list-style:none;margin:8px 0;display:flex;flex-direction:column;gap:6px;}
+    ul.s li{font-size:.9rem;display:flex;gap:8px;align-items:flex-start;}
+    ul.s li::before{content:'▸';color:var(--accent-light);flex-shrink:0;margin-top:3px;}
+    ul.s li code{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:.82em;font-family:'Consolas',monospace;color:var(--orange-light);}
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ HERO ══════════════ -->
+<div class="hero">
+  <div class="hero-eyebrow"><span class="dot"></span> תרגיל יישומי מלא</div>
+  <h1>GitHub Workflow עם Claude</h1>
+  <p class="hero-sub">פרויקט student-notes — מיצירת Repository ועד Merge, כולל טיפול בקונפליקט</p>
+  <div class="hero-pills">
+    <span class="pill p">.md / Markdown</span>
+    <span class="pill b">Fork &amp; Branch</span>
+    <span class="pill c">Claude AI</span>
+    <span class="pill o">Staging &amp; Commit</span>
+    <span class="pill g">Push &amp; PR</span>
+    <span class="pill r">Conflict</span>
+    <span class="pill">Merge ✅</span>
+  </div>
+</div>
+
+<!-- ══════════════ NAV ══════════════ -->
+<div class="step-nav">
+  <div class="step-nav-inner">
+    <a class="sn-item o" href="#s0" title="שלב המרצה — רקע">👨‍🏫</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item b" href="#s1" title="המשימה שלך מתחילה כאן">1</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item g" href="#s2">2</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item c" href="#s3">3</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item o" href="#s4">4</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item p" href="#s5">5</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item b" href="#s6">6</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item g" href="#s7">7</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item r" href="#s8">8</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item b" href="#s9">9</a>
+    <span class="sn-sep">→</span>
+    <a class="sn-item g" href="#s10">10</a>
+    <span class="sn-sep">★</span>
+    <a class="sn-item p" href="#bonus">B+</a>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<div class="main">
+
+  <!-- ── WHAT IS .md ── -->
+  <div class="md-card">
+    <div class="md-card-title">📄 רקע — מה זה קובץ .md (Markdown)?</div>
+    <p style="font-size:.92rem;color:var(--text-muted);margin-bottom:14px;">
+      קובץ <strong style="color:var(--text);">.md</strong> הוא קובץ טקסט פשוט הכתוב בשפת <strong style="color:var(--text);">Markdown</strong> —
+      שפת סימון קלה שמאפשרת לעצב טקסט (כותרות, רשימות, קוד, טבלאות) באמצעות תווים בסיסיים,
+      ללא HTML וללא תוכנת עיצוב. GitHub מציג קבצי .md אוטומטית כדף מעוצב.
+    </p>
+    <div class="md-grid">
+      <div class="code-block" style="margin:0;">
+        <div class="code-head"><span>תחביר — מה כותבים</span><span class="lang">Markdown</span></div>
+        <div class="code-body"><span class="ch"># כותרת ראשית</span>
+<span class="ch">## כותרת משנה</span>
+
+<span class="cb">- פריט ברשימה</span>
+<span class="cb">- פריט נוסף</span>
+
+<span class="cs">**מודגש**</span>  <span class="cv">*נטוי*</span>
+
+<span class="cm">[קישור](https://github.com)</span>
+
+<span class="ck">| עמודה 1 | עמודה 2 |</span>
+<span class="ck">|---------|---------|</span>
+<span class="ck">| ערך     | ערך     |</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="callout cl-p" style="margin:0;flex:1;">
+          <strong>README.md</strong> — הקובץ הראשי בכל ריפו. GitHub מציג אותו אוטומטית בדף הפרויקט.
+        </div>
+        <div class="callout cl-b" style="margin:0;flex:1;">
+          <strong>contributors.md</strong> — קובץ Markdown שנוצר על ידינו. כל קובץ .md מוצג ב-GitHub כדף מעוצב.
+        </div>
+        <div class="callout cl-g" style="margin:0;flex:1;">
+          <strong>למה Markdown?</strong> קל לכתוב, שמור כטקסט טהור (Git-friendly), ומוצג יפה אוטומטית.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SCENARIO ── -->
+  <div class="intro-card">
+    <h2>📋 הסיטואציה</h2>
+    <p>
+      אתה סטודנט שמצטרף לפרויקט קיים בשם <strong>student-notes</strong>.
+      <strong>המרצה / מוביל הצוות כבר יצר את ה-Repository</strong> ואתחל אותו עם README.md.
+      המשימה שלך: להוסיף קובץ <strong>contributors.md</strong> — עמוד תורמים עם שמות ותיאורים קצרים.
+      <br/><br/>
+      <strong style="color:var(--orange-light);">חלוקת תפקידים:</strong>
+      שלב 0 מבוצע על ידי <strong>המרצה בלבד</strong> — קרא אותו כדי להבין מה קיים ומה מצפה לך.
+      שלבים 1–10 הם המשימה שלך כסטודנט.
+    </p>
+  </div>
+
+  <!-- ══════ STEP 0 — CREATE REPO (INSTRUCTOR) ══════ -->
+  <div class="step" id="s0" style="border-color: rgba(227,179,65,0.4); opacity:0.9;">
+    <div class="step-head" style="background: rgba(210,153,34,0.06); border-bottom-color: rgba(227,179,65,0.25);">
+      <div class="step-num sn-o">0</div>
+      <div class="step-title-group">
+        <h3>יצירת ה-Repository <span style="font-size:0.75rem; font-weight:500; color:var(--orange-light);">— מבוצע על ידי המרצה</span></h3>
+        <div class="step-sub">רקע שחשוב להבין — לפני שמתחילים לעבוד</div>
+      </div>
+      <div class="step-badge" style="border-color:rgba(227,179,65,0.4); color:var(--orange-light);">👨‍🏫 מרצה בלבד</div>
+    </div>
+    <div class="step-body">
+
+      <div class="callout cl-o">
+        <strong>📌 שים לב:</strong> שלב זה <strong>אינו המשימה שלך</strong>. המרצה כבר ביצע אותו לפני התרגיל.
+        קרא אותו כדי להבין מה קיים ומה מצפה לך משלב 1 והלאה.
+      </div>
+
+      <div class="context-box" style="margin-top:14px;">
+        <strong>Repository (ריפו)</strong> הוא תיקיית הפרויקט המלאה ב-GitHub: כל הקבצים, היסטוריית השינויים,
+        ה-Branches וה-Issues. המרצה יצר את הריפו <code>student-notes</code> ואתחל אותו — עכשיו הוא ממתין לתרומות מכם.
+      </div>
+
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin:14px 0;">
+        <div style="font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--orange-light);margin-bottom:12px;">👨‍🏫 מה המרצה עשה</div>
+        <div class="do-steps">
+          <div class="do-step">
+            <div class="do-step-num" style="background:rgba(210,153,34,.12);border-color:rgba(210,153,34,.3);color:var(--orange-light);">1</div>
+            <div class="do-step-text">יצר Repository חדש בשם <code>student-notes</code> ב-GitHub עם visibility <code>Public</code>.</div>
+          </div>
+          <div class="do-step">
+            <div class="do-step-num" style="background:rgba(210,153,34,.12);border-color:rgba(210,153,34,.3);color:var(--orange-light);">2</div>
+            <div class="do-step-text">אתחל עם <code>README.md</code> — נוצר Branch <code>main</code> ו-Commit ראשוני.</div>
+          </div>
+          <div class="do-step">
+            <div class="do-step-num" style="background:rgba(210,153,34,.12);border-color:rgba(210,153,34,.3);color:var(--orange-light);">3</div>
+            <div class="do-step-text">שיתף את קישור הריפו עם הכיתה: <a href="https://github.com/JonathanZouari/student-notes" target="_blank" style="color:var(--blue-light);text-decoration:none;font-family:'Consolas',monospace;font-size:.88em;">github.com/JonathanZouari/student-notes ↗</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-head"><span>הגדרות מומלצות</span><span class="lang">New Repository</span></div>
+        <div class="code-body"><span class="ck">Repository name:</span>   <span class="cs">student-notes</span>
+<span class="ck">Description:</span>       <span class="cs">אפליקציית ניהול הערות לסטודנטים</span>
+<span class="ck">Visibility:</span>        <span class="cs">Public</span>      <span class="cm">← כדי שחברי צוות יוכלו לעשות Fork</span>
+<span class="ck">Initialize with:</span>   <span class="cs">✅ Add a README file</span>
+<span class="ck">License:</span>           <span class="cs">MIT</span>         <span class="cm">← קוד פתוח, מומלץ לפרויקטי צוות</span></div>
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">?</div> מה ה-Branch שנוצר אוטומטית כשיוצרים Repository חדש?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <p>GitHub יוצר אוטומטית Branch בשם <strong>main</strong> — זהו ה-Branch הראשי והסטייבל של הפרויקט.
+            כל חברי הצוות יפתחו Branches חדשים ממנו, ואליו יחזרו השינויים לאחר אישור.</p>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">?</div> מדוע חשוב לאתחל עם README.md?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <p>ה-README.md הוא "דף הבית" של הפרויקט — GitHub מציג אותו אוטומטית. בנוסף,
+            אתחול עם README יוצר Commit ראשוני ואת ה-Branch הראשי, מה שמאפשר מיד לעשות Fork ולפתוח Branches.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════ STEP 1 — FORK ══════ -->
+  <div class="step" id="s1">
+    <div class="step-head">
+      <div class="step-num sn-b">1</div>
+      <div class="step-title-group">
+        <h3>שלב 1 — Fork <span style="font-size:0.75rem;font-weight:500;color:var(--blue-light);">— המשימה שלך מתחילה כאן</span></h3>
+        <div class="step-sub">יצירת עותק אישי של הפרויקט תחת החשבון שלך</div>
+      </div>
+      <div class="step-badge">git fork</div>
+    </div>
+    <div class="step-body">
+
+      <div class="context-box">
+        <strong>הסיטואציה:</strong> המרצה יצר את ה-Repository <code>student-notes</code> (ראה שלב 0).
+        <strong>אין לך הרשאות כתיבה ישירה</strong> לריפו שלו — רק הוא הבעלים.
+        כדי לעבוד ולהגיש שינויים, עליך לבצע Fork: ליצור עותק מלא של הריפו תחת החשבון שלך.
+      </div>
+
+      <div class="do-box">
+        <div class="do-label">🎯 משימה — המשימה שלך מתחילה כאן</div>
+        <div class="do-steps">
+          <div class="do-step">
+            <div class="do-step-num">1</div>
+            <div class="do-step-text">היכנס לריפו המקורי של המרצה: <a href="https://github.com/JonathanZouari/student-notes" target="_blank" style="color:var(--blue-light);font-family:'Consolas',monospace;font-size:.88em;">github.com/JonathanZouari/student-notes ↗</a></div>
+          </div>
+          <div class="do-step">
+            <div class="do-step-num">2</div>
+            <div class="do-step-text">לחץ על כפתור <strong>Fork</strong> (פינה ימנית עליונה) → בחר את החשבון שלך.</div>
+          </div>
+          <div class="do-step">
+            <div class="do-step-num">3</div>
+            <div class="do-step-text">המתן עד שהעותק נוצר. שים לב ל-URL החדש — הוא כולל את שמך.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">1</div> למה בצעת Fork ולא עבדת ישירות על הריפו המקורי?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <p>ה-Fork נדרש כי <strong>אין לי הרשאות כתיבה</strong> לריפו המקורי. ה-Fork יוצר עותק מלא תחת חשבון GitHub שלי,
+            בו אני הבעלים ויש לי חופש מלא לשנות, ליצור Branches ולבצע Push —
+            מבלי להשפיע על הקוד המקורי עד שהצוות יאשר אותי דרך Pull Request.</p>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">2</div> מה ההבדל בין הפרויקט המקורי לעותק שנוצר אצלך?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <table class="tbl">
+              <tr><th>מאפיין</th><th>Upstream (מקור)</th><th>Fork (שלי)</th></tr>
+              <tr><td>בעלות</td><td class="mono">הצוות/מוביל</td><td class="mono">החשבון שלי</td></tr>
+              <tr><td>הרשאות כתיבה</td><td>❌ לא</td><td>✅ כן</td></tr>
+              <tr><td>סנכרון אוטומטי</td><td>תמיד עדכני</td><td>לא — צריך Pull ידני</td></tr>
+              <tr><td>כיצד מחזירים שינויים?</td><td>—</td><td>דרך Pull Request</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 2 — BRANCH ══════ -->
+  <div class="step" id="s2">
+    <div class="step-head">
+      <div class="step-num sn-g">2</div>
+      <div class="step-title-group">
+        <h3>שלב 2 — פתיחת Branch חדש</h3>
+        <div class="step-sub">סביבת עבודה מבודדת לפיתוח הפיצ'ר</div>
+      </div>
+      <div class="step-badge">git branch</div>
+    </div>
+    <div class="step-body">
+
+      <div class="context-box">
+        <strong>הסיטואציה:</strong> יש לך Fork. לפני שמתחילים לשנות קבצים — יוצרים Branch נפרד,
+        כדי לא לפגוע ב-<code>main</code> שממנו כולם עובדים.
+      </div>
+
+      <div class="do-box">
+        <div class="do-label">🎯 משימה</div>
+        <div class="do-steps">
+          <div class="do-step">
+            <div class="do-step-num">1</div>
+            <div class="do-step-text">בריפו שלך ב-GitHub, לחץ על תפריט ה-Branches (שם ה-Branch הנוכחי בצד שמאל).</div>
+          </div>
+          <div class="do-step">
+            <div class="do-step-num">2</div>
+            <div class="do-step-text">הקלד שם Branch חדש ולחץ <strong>Create branch</strong>.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">1</div> בחר שם מקצועי ל-Branch — מה בחרת ולמה?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <div class="code-block" style="margin:6px 0 10px;">
+              <div class="code-body"><span class="cs">feature/add-contributors-page</span></div>
+            </div>
+            <p>הפורמט <strong>type/scope</strong>: <code>feature</code> — סוג השינוי (פיצ'ר חדש),
+            <code>add-contributors-page</code> — תיאור תמציתי. שם קריא, ללא רווחים, מסביר מה ה-Branch עושה.</p>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">2</div> למה לא עובדים ישירות על main? מה היתרון של Branch נפרד?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <div class="g2">
+              <div class="mini"><div class="mini-t">⚠️ עבודה ישירה על main</div><div class="mini-b">שגיאה אחת שוברת את הקוד לכולם. אין בידוד, אין אפשרות לבטל בקלות.</div></div>
+              <div class="mini"><div class="mini-t">✅ Branch נפרד</div><div class="mini-b">סביבה מבודדת לחלוטין. אפשר לפתח, לנסות, לבטל — בלי לפגוע ב-main.</div></div>
+              <div class="mini"><div class="mini-t">👥 עבודה מקבילה</div><div class="mini-b">כמה חברי צוות יכולים לעבוד על Branches שונים במקביל בלי התנגשות.</div></div>
+              <div class="mini"><div class="mini-t">🔍 Code Review</div><div class="mini-b">Branch מאפשר לפתוח PR — שלב הביקורת של הצוות לפני ש-Merge מתרחש.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 3 — CLAUDE ══════ -->
+  <div class="step" id="s3">
+    <div class="step-head">
+      <div class="step-num sn-c">3</div>
+      <div class="step-title-group">
+        <h3>שלב 3 — עבודה עם Claude</h3>
+        <div class="step-sub">כתיבת Prompt ויצירת contributors.md</div>
+      </div>
+      <div class="step-badge">Claude AI</div>
+    </div>
+    <div class="step-body">
+
+      <div class="context-box">
+        <strong>הסיטואציה:</strong> אתה על ה-Branch החדש. עכשיו יש לכתוב את תוכן הקובץ <code>contributors.md</code>.
+        במקום לכתוב הכל מאפס — אתה משתמש ב-Claude כדי לקבל טיוטה מקצועית.
+      </div>
+
+      <div class="do-box">
+        <div class="do-label">🎯 משימה — כתוב Prompt מקצועי ל-Claude</div>
+        <div class="do-steps">
+          <div class="do-step">
+            <div class="do-step-num">1</div>
+            <div class="do-step-text">פתח Claude (claude.ai) ושלח Prompt שיכלול: <strong>הקשר הפרויקט</strong>, <strong>מה הקובץ צריך להכיל</strong>, ו<strong>פורמט מבוקש</strong>.</div>
+          </div>
+          <div class="do-step">
+            <div class="do-step-num">2</div>
+            <div class="do-step-text">קבל את התוצר, בדוק אותו, ושמור אותו בריפו שלך ב-GitHub כקובץ <code>contributors.md</code> ב-Branch שיצרת.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">1</div> כתוב את ה-Prompt שהייית שולח ל-Claude</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ דוגמת Prompt</div>
+            <div class="prompt-box" style="margin:8px 0;">
+              <div class="prompt-label">🤖 Prompt ל-Claude</div>
+              <div class="prompt-text">אתה עוזר לי לכתוב קובץ Markdown לפרויקט GitHub בשם student-notes.
+
+צור קובץ contributors.md מקצועי ומסודר שיכלול:
+1. כותרת ראשית: "Contributors — תורמי הפרויקט"
+2. כותרת משנה עם תיאור מטרת הדף
+3. טבלת Markdown עם 4 תורמים: שם, תפקיד, תיאור קצר
+4. סקשן "כיצד להצטרף?" עם הוראות לתרומה
+5. Badge של GitHub contributors
+
+סגנון: ידידותי אך מקצועי, Markdown נכון ומסודר.
+השתמש בשמות ותפקידים שמשקפים פרויקט סטודנטים.</div>
+            </div>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">2</div> מה הקובץ צריך לכלול? (תיאור התוצר)</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תוצר לדוגמה</div>
+            <div class="code-block" style="margin:6px 0;">
+              <div class="code-head"><span>contributors.md</span><span class="lang">markdown</span></div>
+              <div class="code-body"><span class="ch"># 🤝 Contributors — תורמי הפרויקט</span>
+
+<span class="cm">תודה לכולם שתרמו לפרויקט student-notes!</span>
+
+<span class="ch">## 👥 רשימת התורמים</span>
+
+<span class="ck">| שם          | תפקיד            | תיאור                          |</span>
+<span class="ck">|-------------|------------------|-------------------------------|</span>
+<span class="cv">| יונתן לוי   | מייסד & מפתח ראשי | יצר את הארכיטקטורה הבסיסית    |</span>
+<span class="cv">| שירה כהן    | עיצוב UI/UX       | אחראית על חוויית המשתמש       |</span>
+<span class="cv">| אמיר בן-דוד | Backend           | פיתח את מערכת ה-API           |</span>
+<span class="cv">| נועה פרץ    | תיעוד & QA        | כתבה את כל הדוקומנטציה        |</span>
+
+<span class="ch">## 🚀 כיצד להצטרף?</span>
+
+<span class="cb">1.</span> צור Fork לפרויקט
+<span class="cb">2.</span> פתח Branch: `feature/your-feature`
+<span class="cb">3.</span> בצע שינויים ופתח Pull Request
+<span class="cb">4.</span> הצוות יבדוק ויאשר!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 4 — STAGING ══════ -->
+  <div class="step" id="s4">
+    <div class="step-head">
+      <div class="step-num sn-o">4</div>
+      <div class="step-title-group">
+        <h3>שלב 4 — שינוי נוסף ו-Staging</h3>
+        <div class="step-sub">עדכון README.md והבנת אזור ה-Stage</div>
+      </div>
+      <div class="step-badge">git add</div>
+    </div>
+    <div class="step-body">
+
+      <div class="context-box">
+        <strong>הסיטואציה:</strong> לפני ה-Commit — החלטת לעדכן גם את <code>README.md</code> ולהוסיף קישור לעמוד התורמים.
+        עכשיו יש לך שני קבצים ששונו. Staging הוא השלב שבו אתה בוחר מה ייכנס ל-Commit הבא.
+      </div>
+
+      <div class="do-box">
+        <div class="do-label">🎯 משימה</div>
+        <div class="do-steps">
+          <div class="do-step">
+            <div class="do-step-num">1</div>
+            <div class="do-step-text">ערוך את <code>README.md</code> ב-GitHub ב-Branch שלך — הוסף שורה: <code>[👥 תורמים](./contributors.md)</code>.</div>
+          </div>
+          <div class="do-step">
+            <div class="do-step-num">2</div>
+            <div class="do-step-text">שמור את הקובץ (Commit Changes — אך עדיין לא Commit סופי).</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">1</div> אילו קבצים השתנו כעת?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <div class="code-block" style="margin:6px 0 10px;">
+              <div class="code-head"><span>מצב הקבצים</span><span class="lang">git status</span></div>
+              <div class="code-body"><span class="cm">Changes / New files:</span>
+  <span class="cs">new file:   contributors.md</span>    <span class="cm">← קובץ חדש שיצרנו</span>
+  <span class="cv">modified:   README.md</span>         <span class="cm">← עודכן עם קישור</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">2</div> מה המשמעות של Staging במקרה הזה?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <p>ה-<strong>Staging Area</strong> הוא שלב ביניים: אחרי שינוי קבצים ולפני ה-Commit.
+            הוא מאפשר לבחור <em>בדיוק</em> אילו שינויים ייכנסו ל-Commit הבא.
+            גם אם 5 קבצים השתנו — אפשר לעשות Stage רק ל-2 מהם ולשלוח אותם בנפרד.</p>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">3</div> תאר מצב שבו היית עושה Staging רק לחלק מהשינויים</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <p>לדוגמה: עבדת כל הלילה ושינית 5 קבצים — 3 שייכים לפיצ'ר contributors ו-2 הם תיקון Bug נפרד.
+            Staging מאפשר לשלוח <strong>Commit ראשון</strong> רק עבור ה-Bug, ו<strong>Commit שני</strong> רק עבור הפיצ'ר —
+            היסטוריה נקייה ומסודרת, קל לעקוב ול-Revert בנפרד אם צריך.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 5 — COMMIT ══════ -->
+  <div class="step" id="s5">
+    <div class="step-head">
+      <div class="step-num sn-p">5</div>
+      <div class="step-title-group">
+        <h3>שלב 5 — Commit</h3>
+        <div class="step-sub">שמירת ה-Snapshot עם הודעה מקצועית</div>
+      </div>
+      <div class="step-badge">git commit</div>
+    </div>
+    <div class="step-body">
+
+      <div class="context-box">
+        <strong>הסיטואציה:</strong> הקבצים בוצעו Stage. עכשיו יש לשמור את העבודה כ-Commit עם הודעה ברורה שמסבירה מה שונה.
+      </div>
+
+      <div class="do-box">
+        <div class="do-label">🎯 משימה</div>
+        <div class="do-steps">
+          <div class="do-step">
+            <div class="do-step-num">1</div>
+            <div class="do-step-text">בממשק GitHub (Commit Changes) — כתוב הודעת Commit מקצועית לפי פורמט <code>type: description</code>.</div>
+          </div>
+          <div class="do-step">
+            <div class="do-step-num">2</div>
+            <div class="do-step-text">הוסף תיאור מורחב (אופציונלי) שמפרט את השינויים.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">1</div> כתוב הודעת Commit מקצועית</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <div class="code-block" style="margin:6px 0;">
+              <div class="code-head"><span>Commit Message</span><span class="lang">Conventional Commits</span></div>
+              <div class="code-body"><span class="cs">feat: add contributors.md and link from README</span>
+
+<span class="cm">- Add contributors.md with table of 4 project contributors</span>
+<span class="cm">- Include role descriptions and short bios per contributor</span>
+<span class="cm">- Add "How to contribute" section with step-by-step guide</span>
+<span class="cm">- Update README.md: add link to contributors page</span>
+
+<span class="cm">Closes #42</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">2</div> למה Commit צריך להיות ממוקד? ולמה ההודעה חשובה?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <div class="g2">
+              <div class="callout cl-g" style="margin:0;">
+                <strong>Commit ממוקד</strong> — קל לבדוק ב-Code Review, קל ל-Revert אם שובר משהו, מספר סיפור ברור בהיסטוריה.
+              </div>
+              <div class="callout cl-b" style="margin:0;">
+                <strong>הודעה ברורה</strong> — בצוות, עמיתים קוראים <code>git log</code> כדי להבין מה קרה. הודעה גרועה = תיעוד מת.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 6 — PUSH ══════ -->
+  <div class="step" id="s6">
+    <div class="step-head">
+      <div class="step-num sn-b">6</div>
+      <div class="step-title-group">
+        <h3>שלב 6 — Push</h3>
+        <div class="step-sub">העלאת ה-Branch מהמחשב המקומי ל-GitHub</div>
+      </div>
+      <div class="step-badge">git push</div>
+    </div>
+    <div class="step-body">
+
+      <div class="context-box">
+        <strong>הסיטואציה:</strong> ה-Commit קיים — אבל רק מקומית (או ב-Fork שלך). כדי שהצוות יוכל לראות אותו
+        ולפתוח Pull Request — צריך Push.
+      </div>
+
+      <div class="do-box">
+        <div class="do-label">🎯 משימה</div>
+        <div class="do-steps">
+          <div class="do-step">
+            <div class="do-step-num">1</div>
+            <div class="do-step-text">ב-GitHub — ודא שה-Branch שלך גלוי בריפו (ראה את רשימת ה-Branches).</div>
+          </div>
+          <div class="do-step">
+            <div class="do-step-num">2</div>
+            <div class="do-step-text">אם עבדת מקומית — בצע Push: <code>git push origin feature/add-contributors-page</code>.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">1</div> מה בדיוק עולה ל-GitHub בזמן Push?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <p>ה-Push מעלה את כל ה-<strong>Commits</strong> שנמצאים ב-Branch המקומי ועדיין לא קיימים ב-GitHub:
+            הקבצים המשתנים, מטא-דאטה (שם, תאריך, הודעה), ומבנה ה-Branch עצמו.
+            GitHub מקבל Snapshot מדויק של ה-Branch ברגע ה-Push.</p>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">2</div> למה צריך Push לפני Pull Request? האם Commit לבד מספיק?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <p><strong>Commit לבד לא מספיק</strong> — הוא שמור רק על המחשב המקומי שלך.
+            Pull Request הוא פעולה ב-GitHub (בשרת), וה-Server לא יכול "לראות" Commits שלא הועלו אליו.
+            ה-Push הוא הגשר שמוציא את הקוד מהמחשב שלך לענן — ורק אז ניתן לפתוח PR.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 7 — PULL REQUEST ══════ -->
+  <div class="step" id="s7">
+    <div class="step-head">
+      <div class="step-num sn-g">7</div>
+      <div class="step-title-group">
+        <h3>שלב 7 — Pull Request</h3>
+        <div class="step-sub">בקשה רשמית לצוות לבדוק ולאשר את העבודה</div>
+      </div>
+      <div class="step-badge">Pull Request</div>
+    </div>
+    <div class="step-body">
+
+      <div class="context-box">
+        <strong>הסיטואציה:</strong> ה-Branch שלך עלה ל-GitHub. עכשיו פותחים Pull Request כדי שחברי הצוות יבדקו,
+        יגיבו ויאשרו לפני שהשינויים נכנסים ל-main.
+      </div>
+
+      <div class="do-box">
+        <div class="do-label">🎯 משימה — כתוב תיאור Pull Request שכולל:</div>
+        <div class="do-steps">
+          <div class="do-step"><div class="do-step-num">1</div><div class="do-step-text">מה שינית</div></div>
+          <div class="do-step"><div class="do-step-num">2</div><div class="do-step-text">אילו קבצים נוספו / עודכנו</div></div>
+          <div class="do-step"><div class="do-step-num">3</div><div class="do-step-text">למה השינוי חשוב</div></div>
+          <div class="do-step"><div class="do-step-num">4</div><div class="do-step-text">איך אפשר לבדוק אותו</div></div>
+        </div>
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">✍️</div> כתוב תיאור Pull Request מקצועי</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ דוגמה</div>
+            <div class="code-block" style="margin:6px 0;">
+              <div class="code-head"><span>PR Description</span><span class="lang">markdown</span></div>
+              <div class="code-body"><span class="ch">## ✨ הוספת דף תורמים — contributors.md</span>
+
+<span class="ch">### מה שינינו?</span>
+הוספנו עמוד חדש שמציג את כל התורמים לפרויקט,
+כולל תפקידם ואפשרות להצטרף לתרומה.
+
+<span class="ch">### קבצים שנוספו / עודכנו</span>
+<span class="ck">| קובץ            | פעולה   | תיאור                     |</span>
+<span class="ck">|-----------------|---------|--------------------------|</span>
+<span class="cv">| contributors.md | ✅ חדש  | דף תורמים עם טבלה ומדריך |</span>
+<span class="cv">| README.md       | 📝 עדכון | הוספת קישור לדף התורמים  |</span>
+
+<span class="ch">### למה השינוי חשוב?</span>
+<span class="cb">-</span> מגביר שקיפות ומאפשר זיהוי תורמי הפרויקט
+<span class="cb">-</span> מכיל הנחיות ברורות לתרומה עתידית
+<span class="cb">-</span> מחזק את תחושת הקהילה סביב student-notes
+
+<span class="ch">### איך לבדוק?</span>
+<span class="cb">1.</span> פתח את הכרטיסייה "Files Changed" וקרא את contributors.md
+<span class="cb">2.</span> ודא שהטבלה מוצגת נכון ב-Preview
+<span class="cb">3.</span> ודא שהקישור ב-README.md מפנה לקובץ הנכון
+
+<span class="cm">Closes #42 — Request for contributors page</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 8 — CONFLICT ══════ -->
+  <div class="step" id="s8">
+    <div class="step-head">
+      <div class="step-num sn-r">8</div>
+      <div class="step-title-group">
+        <h3>שלב 8 — טיפול ב-Merge Conflict</h3>
+        <div class="step-sub">מה קורה כשאנשים עורכים את אותו הקובץ</div>
+      </div>
+      <div class="step-badge">conflict!</div>
+    </div>
+    <div class="step-body">
+
+      <div class="context-box">
+        <strong>תרחיש:</strong> בזמן שה-PR שלך פתוח, חבר צוות אחר שינה גם הוא את <code>README.md</code>.
+        כשאתה מנסה לעדכן את ה-Branch שלך — נוצר Merge Conflict.
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">1</div> מה זה Merge Conflict? למה הוא קרה?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <p><strong>Merge Conflict</strong> קורה כאשר שני Branches שינו את <em>אותן שורות</em> באותו קובץ,
+            ו-Git לא יכול לדעת אוטומטית איזו גרסה לשמור. במקרה שלנו — גם אנחנו וגם חבר הצוות שינינו
+            את שורת הכותרת ב-README.md. Git עוצר ומסמן את הסתירה, וממתין להחלטה ידנית שלנו.</p>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">2</div> כתוב Prompt ל-Claude שיעזור לפתור את ה-Conflict</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ דוגמת Prompt</div>
+            <div class="prompt-box" style="margin:8px 0;">
+              <div class="prompt-label">🤖 Prompt לפתרון Conflict</div>
+              <div class="prompt-text">יש לי Merge Conflict ב-README.md בפרויקט GitHub.
+
+הגרסה שלי (HEAD):
+## 📚 student-notes | [תורמים](./contributors.md)
+
+הגרסה של חבר הצוות (main):
+## 📚 student-notes | גרסה 2.0
+
+שתי הגרסאות חשובות — שלי מוסיף קישור, שלו מוסיף גרסה.
+
+אנא:
+1. הצע גרסה משולבת שמשמרת את שני השינויים
+2. הסבר מה בצעת ולמה
+3. תן Checklist לוידוא אחרי הפתרון</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">3</div> כיצד פותרים Conflict? — שלב אחר שלב</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה מלאה</div>
+            <p style="margin-bottom:10px;">כשנוצר Conflict, Git מסמן את הבעיה ישירות בתוך הקובץ עם Markers מיוחדים:</p>
+
+            <div class="conflict-block">
+              <div class="cb-mine">
+                <div class="cb-tag m">◀ HEAD — השינוי שלי</div>
+                <div class="cb-code">## 📚 student-notes | <span style="color:var(--accent-light)">[תורמים](./contributors.md)</span></div>
+              </div>
+              <div class="cb-sep">======= (גבול בין הגרסאות)</div>
+              <div class="cb-theirs">
+                <div class="cb-tag t">▶ main — השינוי של חבר הצוות</div>
+                <div class="cb-code">## 📚 student-notes | <span style="color:var(--blue-light)">גרסה 2.0</span></div>
+              </div>
+            </div>
+
+            <p style="margin:10px 0 6px; font-size:.88rem; color:var(--text-muted);">
+              <strong style="color:var(--text);">שלב 1 — מחיקת כל ה-Markers</strong> (<code>&lt;&lt;&lt;</code>, <code>===</code>, <code>&gt;&gt;&gt;</code>) ועריכה ידנית:
+            </p>
+
+            <div class="cb-merged">
+              <div class="cb-merged-tag">✅ גרסה משולבת — לאחר פתרון</div>
+              <div class="cb-merged-code">## 📚 student-notes v2.0 | [תורמים](./contributors.md)</div>
+            </div>
+
+            <div class="g2" style="margin-top:10px;">
+              <div class="mini"><div class="mini-t">שלב 2 — Stage</div><div class="mini-b">לאחר העריכה, מוסיפים את הקובץ ל-Staging לסמן ל-Git שהפתרת.</div></div>
+              <div class="mini"><div class="mini-t">שלב 3 — Commit</div><div class="mini-b">יוצרים Commit: <code>fix: resolve conflict in README.md</code></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">4</div> איך מחליטים איזו גרסה לשמור? מה בודקים אחרי הפתרון?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <ul class="s">
+              <li>לדבר עם חבר הצוות — להבין את ההקשר שלו לפני שמחליטים</li>
+              <li>לנסות לשלב את שתי הגרסאות (לרוב זה אפשרי)</li>
+              <li>לא למחוק שינוי של מישהו אחר בלי שאלה</li>
+            </ul>
+            <p style="margin-top:10px; font-size:.85rem; color:var(--text-muted); font-weight:600;">✅ Checklist לאחר פתרון:</p>
+            <div class="checklist" style="margin-top:6px;">
+              <div class="chk"><div class="chk-box done"></div>לא נשארו Conflict Markers (<code>&lt;&lt;&lt;</code>, <code>===</code>, <code>&gt;&gt;&gt;</code>) בקובץ</div>
+              <div class="chk"><div class="chk-box done"></div>קוראים את הקובץ מהתחלה — הגיוני ומסודר?</div>
+              <div class="chk"><div class="chk-box done"></div>הפרויקט עדיין עובד ללא שגיאות</div>
+              <div class="chk"><div class="chk-box done"></div>Commit עם הודעה <code>fix: resolve conflict in README.md</code></div>
+              <div class="chk"><div class="chk-box done"></div>עדכון חבר הצוות — מה הפתרון שנבחר ולמה</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 9 — PULL ══════ -->
+  <div class="step" id="s9">
+    <div class="step-head">
+      <div class="step-num sn-b">9</div>
+      <div class="step-title-group">
+        <h3>שלב 9 — Pull ועדכון Branch</h3>
+        <div class="step-sub">סנכרון ה-Branch שלך עם הפרויקט המקורי</div>
+      </div>
+      <div class="step-badge">git pull</div>
+    </div>
+    <div class="step-body">
+
+      <div class="context-box">
+        <strong>הסיטואציה:</strong> לפני ה-Merge הסופי — יש לוודא שה-Branch שלך מסונכרן עם ה-main העדכני ביותר
+        של הפרויקט המקורי.
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">1</div> למה צריך לעשות Pull? מה עלול לקרות אם לא מעדכנים?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <p>ה-Pull מביא שינויים חדשים שנוספו ל-main מאז שיצרנו את ה-Branch.
+            <strong>ללא עדכון</strong> — אנחנו עובדים על גרסה ישנה, הקוד שלנו עלול להתנגש עם שינויים חדשים,
+            וה-Merge יגרום לשגיאות קשות לאיתור.</p>
+            <div class="callout cl-r" style="margin-top:10px;">
+              <strong>תרחיש בעייתי:</strong> חבר צוות הוסיף פונקציה חדשה ב-main שהקוד שלנו אמור להשתמש בה.
+              בלי Pull — הקוד שלנו לא מכיל אותה → Merge שובר הכל.
+            </div>
+          </div>
+        </div>
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">2</div> מה ההבדל בין Pull לבין Merge?</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה</div>
+            <table class="tbl">
+              <tr><th>פעולה</th><th>מה היא עושה?</th><th>מתי?</th></tr>
+              <tr>
+                <td class="mono">git pull</td>
+                <td>Fetch (הורדה מהשרת) + Merge בפעולה אחת</td>
+                <td>לעדכון ה-Branch שלך מ-upstream</td>
+              </tr>
+              <tr>
+                <td class="mono">git merge</td>
+                <td>מאחד שני Branches מקומיים — לא מוריד מהרשת</td>
+                <td>לאיחוד feature branch → main לאחר אישור</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ STEP 10 — SUMMARY ══════ -->
+  <div class="step" id="s10">
+    <div class="step-head">
+      <div class="step-num sn-g">10</div>
+      <div class="step-title-group">
+        <h3>שלב 10 — סיכום Workflow</h3>
+        <div class="step-sub">כל סדר העבודה הנכון בפרויקט GitHub צוותי</div>
+      </div>
+      <div class="step-badge">full workflow</div>
+    </div>
+    <div class="step-body">
+
+      <div class="do-box">
+        <div class="do-label">🎯 משימה — כתוב במילים שלך את סדר העבודה הנכון</div>
+        <div class="do-steps">
+          <div class="do-step">
+            <div class="do-step-num">✍️</div>
+            <div class="do-step-text">כתוב מ-Fork ועד Merge — כולל: fork, branch, שינוי קבצים, staging, commit, push, pull request, pull, merge/conflict.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="questions">
+        <div class="q-item">
+          <div class="q-head"><div class="q-num">✅</div> סדר העבודה הנכון — מהתחלה ועד סוף</div>
+          <div class="q-answer">
+            <div class="answer-tag">✅ תשובה מלאה</div>
+            <div class="flow">
+              <div class="fl p">0. יצירת Repo</div><div class="fl-arr">→</div>
+              <div class="fl b">1. Fork</div><div class="fl-arr">→</div>
+              <div class="fl g">2. Branch</div><div class="fl-arr">→</div>
+              <div class="fl c">3. Claude</div><div class="fl-arr">→</div>
+              <div class="fl o">4. שינויים</div><div class="fl-arr">→</div>
+              <div class="fl o">5. Staging</div><div class="fl-arr">→</div>
+              <div class="fl p">6. Commit</div><div class="fl-arr">→</div>
+              <div class="fl b">7. Push</div><div class="fl-arr">→</div>
+              <div class="fl g">8. PR</div><div class="fl-arr">→</div>
+              <div class="fl r">Conflict?</div><div class="fl-arr">→</div>
+              <div class="fl b">9. Pull</div><div class="fl-arr">→</div>
+              <div class="fl g">Merge ✅</div>
+            </div>
+            <ul class="s" style="margin-top:16px;">
+              <li><strong>יצירת Repo:</strong> הקמת הפרויקט ב-GitHub עם README ו-main Branch.</li>
+              <li><strong>Fork:</strong> עותק אישי של הריפו — כי אין לנו הרשאות כתיבה ישירה.</li>
+              <li><strong>Branch:</strong> ענף מבודד (<code>feature/add-contributors-page</code>) לפיתוח בטוח.</li>
+              <li><strong>שינויים + Claude:</strong> יצירת contributors.md בעזרת Claude, עדכון README.md.</li>
+              <li><strong>Staging:</strong> בחירה מכוונת אילו שינויים ייכנסו ל-Commit הבא.</li>
+              <li><strong>Commit:</strong> שמירת Snapshot עם הודעה ממוקדת: <code>feat: add contributors.md...</code></li>
+              <li><strong>Push:</strong> העלאת ה-Branch ל-GitHub — בלעדי זה אי אפשר לפתוח PR.</li>
+              <li><strong>Pull Request:</strong> בקשה רשמית לצוות לבדוק ולאשר לפני כניסה ל-main.</li>
+              <li><strong>Conflict:</strong> אם מישהו שינה אותן שורות — מזהים, עורכים ידנית, מבצעים Commit לפתרון.</li>
+              <li><strong>Pull לפני Merge:</strong> מסנכרנים עם ה-main העדכני ביותר.</li>
+              <li><strong>Merge:</strong> לאחר אישור — השינויים נכנסים ל-main ומתעדכנים לכולם.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════ BONUS ══════ -->
+  <div class="bonus" id="bonus">
+    <div class="bonus-hdr">
+      <div class="bonus-icon">⭐</div>
+      <h3>בונוס — הודעת Commit גרועה ואיך לתקן</h3>
+    </div>
+
+    <div class="context-box" style="margin-bottom:16px;">
+      Claude יצר עבורך את הודעת ה-Commit הבאה. האם היא מקצועית?
+    </div>
+
+    <div class="bad">❌ &nbsp; update stuff</div>
+
+    <div class="questions" style="margin-top:16px;">
+      <div class="q-item">
+        <div class="q-head"><div class="q-num">1</div> למה זו הודעת Commit גרועה?</div>
+        <div class="q-answer">
+          <div class="answer-tag">✅ תשובה</div>
+          <ul class="s">
+            <li>לא מציינת <strong>מה בדיוק עודכן</strong> — "stuff" זה לא מידע</li>
+            <li>לא מציינת <strong>איזה קובץ</strong> השתנה</li>
+            <li>לא מציינת <strong>למה</strong> השינוי בוצע</li>
+            <li>לא ניתן לבצע <code>git log</code> ולהבין מה קרה</li>
+            <li>ב-Revert עתידי — אי אפשר לדעת אם זה ה-Commit שצריך לבטל</li>
+          </ul>
+        </div>
+      </div>
+      <div class="q-item">
+        <div class="q-head"><div class="q-num">2</div> שפר את הודעת ה-Commit</div>
+        <div class="q-answer">
+          <div class="answer-tag">✅ תשובה</div>
+          <div class="good">✅ &nbsp; feat: add contributors.md with contributor table and update README link</div>
+        </div>
+      </div>
+      <div class="q-item">
+        <div class="q-head"><div class="q-num">3</div> כתוב Prompt שיגרום ל-Claude לייצר הודעה מקצועית</div>
+        <div class="q-answer">
+          <div class="answer-tag">✅ דוגמת Prompt</div>
+          <div class="prompt-box" style="margin:8px 0;">
+            <div class="prompt-label">🤖 Prompt מקצועי לכתיבת Commit Message</div>
+            <div class="prompt-text">כתוב הודעת Git Commit מקצועית עבור השינויים הבאים:
+
+קבצים ששונו:
+- contributors.md (חדש) — טבלת 4 תורמים + מדריך תרומה ב-Markdown
+- README.md (עדכון) — הוספת קישור לדף contributors.md
+
+דרישות:
+1. פורמט Conventional Commits: type(scope): description
+2. שורה ראשונה: מקסימום 72 תווים, באנגלית
+3. גוף: עד 4 שורות עם פירוט מה השתנה ולמה
+4. הסבר את הסיבה לשינוי — לא רק את הפעולה
+
+הצג: גרסה קצרה (שורה) + גרסה מלאה (עם גוף).</div>
+          </div>
+          <div class="callout cl-p" style="margin-top:10px;">
+            <strong>💡 המפתח:</strong> Prompt טוב מציין <em>מה</em> (הקבצים), <em>איזה פורמט</em>, ומבקש גם את <em>הסיבה</em>.
+            Context + Format + Why = תוצאה מדויקת בפעם הראשונה.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <p>תרגיל יישומי — GitHub Workflow עם Claude &nbsp;|&nbsp; student-notes project</p>
+  <p style="margin-top:6px;"><span>Fork → Branch → Claude → Staging → Commit → Push → PR → Conflict → Pull → Merge</span></p>
+</footer>
+
+</body>
+</html>
